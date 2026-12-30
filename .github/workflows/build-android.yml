@@ -20,6 +20,18 @@ jobs:
           token: ${{ secrets.PRIVATE_REPO_TOKEN }}
           path: game
           lfs: true
+      - name: Load Unity license from private repo
+        run: |
+          python3 - <<'PY'
+          import os, secrets
+          data = open('game/license/UnityEntitlementLicense.xml').read()
+          for line in data.splitlines():
+              if line.strip():
+                  print(f'::add-mask::{line.strip()}')
+          delim = 'EOF_' + secrets.token_hex(8)
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f'UNITY_LICENSE<<{delim}\n{data}\n{delim}\n')
+          PY
       - name: Cache Library
         uses: actions/cache@v4
         with:
@@ -29,7 +41,6 @@ jobs:
       - name: Build Android
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
